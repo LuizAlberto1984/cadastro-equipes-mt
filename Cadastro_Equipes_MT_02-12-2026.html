@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de Equipes MT (arquivo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ficha de despacho simples e clara — o que falta cadastrar em destaque
+   IDEA: etiqueta de farmácia — blocos chapados, rótulos fortes, mesma família do painel de incidências
+   PICTURE: a própria lista de incidências com o cadastro de equipe em cada uma
+   COLOUR and TYPE: branco, esmeralda #00a86b (cadastrada), rosa (sem cadastro), preto; Schibsted Grotesk
+   LAYOUT: título + números, filtros, lista de incidências; formulário em painel sobreposto */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--ink:#1a1f1d;--mute:#66706b;--line:#e2e6e4;--bd:#cfd5d2;--em:#00a86b;--emd:#007a4e;--emb:#e7f6ef;--pk:#fde7ed;--pkd:#c2185b;--card:#f6f8f7;--ff:"Schibsted Grotesk",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ff);overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance;max-width:26ch}
+h2{font-size:20px;margin:0 0 10px;font-weight:800}
+.sub{color:var(--mute);margin:0;font-size:15px}
+.note{font-size:14px;margin:12px 0 0;padding:10px 14px;border-inline-start:4px solid var(--emd);background:var(--card)}
+.note.err{border-color:var(--pkd);background:var(--pk)}.note:empty{display:none}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px;border:1px solid var(--bd)}
+.kpi{padding:14px 18px;border-inline-start:1px solid var(--bd)}.kpi:first-child{border:0}
+.kpi b{display:block;font-size:clamp(26px,3.2vw,38px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.alert{background:var(--pk)}.kpi.alert b{color:var(--pkd)}.kpi.ok{background:var(--emb)}.kpi.ok b{color:var(--emd)}
+.prog{height:10px;background:var(--pk);margin-top:14px;display:flex}.prog i{background:var(--em);display:block}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--bd)}
+.seg button{font:600 14px/1 var(--ff);min-height:42px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-inline-start:1px solid var(--bd)}
+@media(max-width:600px){.seg{flex:1 1 100%}.seg button{flex:1 1 auto}}
+.seg button[aria-pressed=true]{background:var(--emd);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input,select,textarea{font:16px var(--ff);min-height:44px;padding:8px 12px;border:1px solid var(--bd);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+#q{flex:1 1 240px;width:auto}
+.btn{font:600 14px var(--ff);min-height:42px;padding:0 14px;border:1px solid var(--bd);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}.btn.danger{border-color:var(--pkd);color:var(--pkd)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.list{border-top:1px solid var(--bd)}
+.inc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 24px;padding:12px 0;border-bottom:1px solid var(--line)}
+.inc.done{box-shadow:inset 4px 0 var(--em);padding-inline-start:14px}.inc.todo{box-shadow:inset 4px 0 var(--pkd);padding-inline-start:14px}
+.l1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.l1 .ali{font-size:18px;font-weight:800}.l1 .cli{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.l1 .cli small{font-size:13px;font-weight:400;color:var(--mute)}
+.l2{font-size:14px;color:var(--mute);margin-top:4px}
+.tag{display:inline-block;padding:2px 8px;font-weight:600;font-size:13px;white-space:nowrap}
+.t-MTT{background:#1a1f1d;color:#fff}.t-MTR{background:var(--emb);color:var(--emd)}
+.sem{background:var(--pk);color:var(--pkd);font-weight:800}
+.regs{display:flex;flex-direction:column;gap:8px}
+.reg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 10px;background:var(--card);border-inline-start:4px solid var(--em)}
+.reg b{font-size:16px}.reg .m{font-size:13px;color:var(--mute);grid-column:1/-1}
+.reg .st{font-size:13px;font-weight:600;white-space:nowrap}
+.reg .obs{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
+.reg button{grid-row:1;grid-column:2;justify-self:end}
+.linkb{all:unset;cursor:pointer;color:var(--emd);font-weight:600;font-size:14px;text-decoration:underline;padding:4px 0}.linkb:focus-visible{outline:2px solid var(--em)}
+.add{align-self:flex-start}
+.empty{padding:30px 0;text-align:center;color:var(--mute)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:10;overflow:auto}
+.dlg[hidden]{display:none}
+.box{background:var(--bg);border:1px solid var(--bd);width:min(560px,100%);padding:20px}
+.box h2{margin:0}.box .ctx{font-size:14px;color:var(--mute);margin:4px 0 14px}
+.fld{display:grid;gap:4px;margin-bottom:12px}.fld label{font-size:14px;font-weight:600}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:6px}
+.err{color:var(--pkd);font-weight:600;font-size:14px;min-height:1.2em;margin:4px 0 0}
+.admin{border:1px solid var(--bd);padding:18px}
+.admin .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;border:2px dashed var(--ink);background:var(--card);text-align:center;padding:16px;cursor:pointer;position:relative}
+.admin .drop.over{background:var(--em);color:#fff}
+.admin .drop input{position:absolute;width:1px;height:1px;opacity:0}
+.prev{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.prev select{width:auto}
+.box.wide{width:min(1100px,100%)}.pv{max-height:62vh;overflow:auto;border:1px solid var(--line);margin:10px 0;background:#fff}.pv img{display:block;width:100%;height:auto}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:760px){.inc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kpi{padding:10px 12px}.kpi span{font-size:13px}.row2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="title">Cadastro de equipes — incidências MT Tronco e MT Ramal</h1>
+<p class="sub" id="sub">Carregando a base…</p>
+<p class="sub" style="margin-top:6px">Os cadastros ficam salvos neste navegador. Para devolver, use <b>Gerar PNG das equipes</b> ou <b>Baixar Excel</b>.</p>
+<p class="note" id="state" role="status"></p>
+<div class="kpis" id="kpis"></div>
+<div class="prog" id="prog" aria-hidden="true"></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="ctrls">
+<div class="seg" id="fNivel" role="group" aria-label="Nível de tensão"><button data-v="" aria-pressed="true">Tronco e ramal</button><button data-v="MT TRONCO" aria-pressed="false">MT TRONCO</button><button data-v="MT RAMAL" aria-pressed="false">MT RAMAL</button></div>
+<div class="seg" id="fSis" role="group" aria-label="Equipe no sistema"><button data-v="" aria-pressed="true">Todas do dia</button><button data-v="sem" aria-pressed="false">Sem equipe no sistema</button><button data-v="com" aria-pressed="false">Com equipe no sistema</button></div>
+<div class="seg" id="fSit" role="group" aria-label="Situação do cadastro"><button data-v="" aria-pressed="true">Todas</button><button data-v="sem" aria-pressed="false">Sem cadastro</button><button data-v="com" aria-pressed="false">Cadastradas</button></div>
+<input id="q" type="search" placeholder="Buscar incidência, alimentador, equipe, ponto elétrico" aria-label="Buscar">
+</div>
+<div class="bar"><span id="count"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="png">Gerar PNG das equipes</button><button class="btn" id="xl">Baixar Excel</button><button class="btn" id="cp">Copiar para Excel</button></span></div>
+<div class="list" id="list"><p class="empty">Carregando…</p></div>
+
+<section id="adminSec" hidden style="margin-top:36px">
+<div class="admin">
+<h2>Trocar a base</h2>
+<p class="sub" style="margin-bottom:12px">Suba o Relatório de Incidências (.xlsx) para trocar a base: o arquivo separa só as incidências MT TRONCO e MT RAMAL com início em 02/12/2026 (marque a opção para levar só as sem equipe no sistema). Os cadastros já feitos continuam ligados ao número da incidência.</p>
+<label class="drop" id="drop" for="file"><b>Arraste o relatório .xlsx aqui</b><span class="sub">ou clique para escolher</span><input type="file" id="file" accept=".xlsx,.xlsm,.xls"></label>
+<div class="prev" id="prev" hidden><label for="dia" style="font-weight:600">Dia de início (fixo)</label><select id="dia" disabled></select><label style="display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" id="soSem" style="width:20px;min-height:20px"> Somente sem equipe no sistema</label><span id="prevTxt"></span><button class="btn pri" id="pub">Usar esta base</button></div>
+<p class="err" id="upErr" role="status"></p>
+<p class="sub" style="margin-top:16px">Os cadastros ficam salvos neste navegador, neste computador. <button class="linkb" id="wipe">Apagar todos os cadastros</button></p>
+</div>
+</section>
+</div></main>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+<form class="box" id="frm" novalidate>
+<h2 id="dlgT">Cadastrar equipe</h2>
+<p class="ctx" id="dlgCtx"></p>
+<div class="fld"><label for="fEquipe">Equipe (código) *</label><input id="fEquipe" list="eqs" autocomplete="off" placeholder="Ex.: SG010SOE-B" required></div>
+<div class="fld"><label for="fResp">Responsável / encarregado</label><input id="fResp" autocomplete="off"></div>
+<div class="row2">
+<div class="fld"><label for="fStatus">Situação</label><select id="fStatus"></select></div>
+<div class="fld"><label for="fCheg">Chegada prevista</label><input id="fCheg" type="time"></div>
+</div>
+<div class="fld"><label for="fObs">Observação</label><textarea id="fObs" rows="2" maxlength="1000"></textarea></div>
+<p class="err" id="fErr" role="alert"></p>
+<div class="acts"><button type="button" class="btn danger" id="del" hidden>Excluir cadastro</button><span style="display:flex;gap:10px;margin-inline-start:auto"><button type="button" class="btn" id="cancel">Cancelar</button><button type="submit" class="btn pri" id="save">Salvar</button></span></div>
+</form>
+</div>
+<div class="dlg" id="pngDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pngT">
+<div class="box wide"><h2 id="pngT">Imagem das equipes atribuídas</h2><p class="ctx" id="pngCtx"></p>
+<div class="pv"><img id="pngImg" alt="Imagem com as incidências e equipes atribuídas"></div>
+<p class="ctx">Se o botão de baixar não aparecer, clique com o botão direito na imagem e escolha "Copiar imagem" ou "Salvar imagem como".</p>
+<p class="err" id="pngErr" role="status"></p>
+<div class="acts"><button type="button" class="btn" id="pngClose">Fechar</button><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="pngCopy">Copiar imagem</button><button type="button" class="btn pri" id="pngSave">Baixar PNG</button></span></div>
+</div></div>
+<datalist id="eqs"></datalist>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.mini.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>(+n||0).toLocaleString('pt-BR');
+const STS=['Designada','Em deslocamento','No local','Concluída'];
+const tagC={'MT TRONCO':'t-MTT','MT RAMAL':'t-MTR'};
+$('fStatus').innerHTML=STS.map(s=>`<option>${s}</option>`).join('');
+const EMB={"dia":"02/12/2026","fonte":"Relatório - 03-12-2026 - Geral (3).xlsx (até 03/12 13:05)","postadoEm":1796314380508,"rows":[["BA03704388","MT TRONCO","GXD12","GXD12","S251725",3588,"SG010SOE-A","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:51","20:19","Sim"],["BA03704780","MT TRONCO","TAG02","TAG02","U9524",3560,"SG011SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 17:30","19:40","Sim"],["BA03704682","MT TRONCO","TAG01","TAG01","S325389",2920,"MG529SOE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 17:14","19:56","Sim"],["BA03704334","MT TRONCO","GXD11","SG35599","S231509",2337,"AL 1","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:49","20:22","Sim"],["BA03704762","MT TRONCO","RBN01","RBN01","SG40440",2331,"MG525SOE-B","Deslocamento","DISPARO DE CABECEIRA","02/12/2026 17:27","19:43","Sim"],["BA03704860","MT TRONCO","VDP12","VDP12","S306497",2180,"SG012SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 17:41","19:29","Sim"],["BA03704632","MT TRONCO","VDP06","SG277391","SG39825",1830,"","Aguardando Despacho","DESCONEXÃO MANUAL OU MANOBRAS","02/12/2026 17:07","20:03","Sim"],["BA03704494","MT TRONCO","VDP01","SG38423","SG58327",1437,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 16:56","20:14","Sim"],["BA03704306","MT TRONCO","PDR02","187683B","S251629",1310,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 16:47","20:23","Sim"],["BA03704358","MT TRONCO","GAB14","GAB14P","S250388",1260,"SG018MOE-C","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:49","20:22","Sim"],["BA03704316","MT TRONCO","ITB04","ITB04","S315142",1088,"SG008SOE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 16:48","20:23","Sim"],["BA03704454","MT TRONCO","VDP07","SG97159","SG58964",1023,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 16:54","20:17","Sim"],["BA03704664","MT TRONCO","TAG01","SG97338","SG98839",1013,"SG013LOE-C","Em Execução","DISPARO DE CABECEIRA","02/12/2026 17:12","19:59","Não"],["BA03704312","MT TRONCO","ITB02","ITB02","S315814",984,"SG018MOE-C","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:47","20:23","Sim"],["BA03704598","MT TRONCO","TAG03","TAG03","SG98819",844,"SG023ROE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 17:04","20:06","Sim"],["BA03705328","MT TRONCO","VDP02","VDP02","S306380",817,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 21:04","16:06","Não"],["BA03704702","MT TRONCO","GXD05","SG186595","S231704",770,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 17:19","19:51","Sim"],["BA03704554","MT TRONCO","01P","GXD01P","S230775",676,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 17:00","20:11","Sim"],["BA03704302","MT TRONCO","GAB11","SG90113","",664,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 16:47","20:24","Sim"],["BA03704674","MT TRONCO","RBN05","SG59314","S335040",635,"MG531SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 17:12","19:58","Sim"],["BA03704774","MT TRONCO","RBN04","SG59072","SG40925",607,"MG531SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 17:29","19:41","Não"],["BA03704770","MT TRONCO","VDP02","SG97275","S306176",589,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 17:29","19:41","Sim"],["BA03704514","MT TRONCO","ALC14","ALC14","S201966",571,"SG002SOE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 16:57","20:13","Sim"],["BA03704532","MT TRONCO","VDP03","VDP03","S305119",565,"SG304SOP-A","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:58","20:12","Sim"],["BA03704348","MT TRONCO","GXD09","GXD09","S200883",559,"SG007SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:50","20:20","Sim"],["BA03704402","MT TRONCO","ITB01","ITB01","SG57947",469,"SG019LOE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 16:52","20:19","Sim"],["BA03705288","MT TRONCO","ALC13","SG192180","SG96907",347,"SG013SXE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 20:17","16:53","Sim"],["0030479629","MT RAMAL","GAB03","SG91867","S220612",334,"MG522SOE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 21:13","15:57","Não"],["BA03704188","MT TRONCO","NVS02","SG37773","S240248",280,"NI927ROE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:31","20:39","Sim"],["BA03704582","MT TRONCO","GXD10","GXD10","S230871",278,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 17:02","20:08","Sim"],["0030484465","MT RAMAL","RBN02","SG59043","SG40315",277,"SG116LPE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:30","14:40","Não"],["BA03704520","MT TRONCO","06P","GXD06P","SG93121",269,"SG010SOE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 16:57","20:13","Sim"],["BA03704512","MT TRONCO","GAB06","GAB06","",258,"SG022SOE-B","Em Execução","DISPARO DE CABECEIRA","02/12/2026 16:57","20:13","Sim"],["0030484487","MT RAMAL","ALC03","SG91054","SG93483",250,"SG103LRP-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:30","14:40","Sim"],["0030489255","MT RAMAL","GAB03","SG188011","S220556",230,"SG105LRP-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:46","14:24","Não"],["BA03704526","MT TRONCO","ARS06","ARS06","S210001",221,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 16:58","20:13","Sim"],["BA03704638","MT TRONCO","13P","GXD13P","S230851",209,"SG026MOE-C","Em Execução","DISPARO DE CABECEIRA","02/12/2026 17:08","20:02","Não"],["0030450367","MT RAMAL","RBN04","SG292002","S335009",188,"SG233PPE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 14:43","22:27","Sim"],["0030489339","MT RAMAL","MPA02","SG36014","S210001",180,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 18:08","19:03","Não"],["0030492251","MT RAMAL","GXD05","SG186602","S202434",179,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:31","14:39","Não"],["0030489005","MT RAMAL","SPT06","SG90867","S241210",175,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:54","14:16","Não"],["0030488667","MT RAMAL","GAB08","SG91041","S220464",166,"SG238PPE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:43","14:27","Sim"],["0030488651","MT RAMAL","ARS05","SG90306","S210340",165,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:42","14:28","Não"],["0030488045","MT RAMAL","GAB01","SG91079","S210348",158,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:34","14:36","Não"],["0030489693","MT RAMAL","SPT08","SG90125","S241569",153,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:21","13:49","Não"],["BA03705070","MT TRONCO","ARS10","SG90535","SG94465",152,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 18:15","18:56","Sim"],["0030460223","MT RAMAL","GXD05","SG97500","S231575",151,"SG116SLP-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 18:08","19:03","Não"],["0030488949","MT RAMAL","ARS10","SG38246","S210875",141,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:53","14:18","Não"],["0030484413","MT RAMAL","ARS07","SG188083","S220035",137,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:28","14:42","Não"],["BA03704352","MT TRONCO","03P","GXD03P","SG34656",131,"SG006SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:50","20:20","Sim"],["BA03705398","MT RAMAL","VDP05","SG97247","SG57436",128,"","Aguardando Despacho","DESCONEXÃO MANUAL OU MANOBRAS","02/12/2026 22:58","14:12","Não"],["0030484737","MT RAMAL","SPT08","SG90381","S241412",125,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:32","14:38","Não"],["0030489297","MT RAMAL","NVS01","SG190002","S241065",122,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:04","14:06","Não"],["0030453671","MT RAMAL","NVS01","SG190209","S220310",121,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 16:49","20:21","Não"],["0030454721","MT RAMAL","VDP05","SG97243","SG58361",120,"SG210PLP-B","Finalizado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 17:06","20:04","Sim"],["0030490035","MT RAMAL","ARS07","SG191162","SG92527",104,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:36","13:34","Não"],["0030488145","MT RAMAL","GAB01","SG188304","S220733",102,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:38","14:32","Não"],["0030488117","MT RAMAL","RBN02","SG59044","SG40145",94,"SG101LRP-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:37","14:33","Não"],["0030488883","MT RAMAL","PDR09","SG187109","S251676",93,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:50","14:20","Não"],["0030489867","MT RAMAL","NVS02","SG190146","S240552",92,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:27","13:44","Não"],["0030488783","MT RAMAL","GXD05","SG91221","S231934",91,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:46","14:24","Sim"],["0030488697","MT RAMAL","SPT06","SG184006","S241033",88,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:44","14:27","Não"],["0030489231","MT RAMAL","RBN05","SG59347","SG40012",87,"SG111SRP-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:01","14:09","Não"],["0030480529","MT RAMAL","VDP05","SG277052","S305744",86,"SG109SRP-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 21:34","15:36","Não"],["0030488611","MT RAMAL","RBN05","SG59393","SG40029",78,"SG111SRP-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:41","14:29","Não"],["0030460599","MT RAMAL","GAB10","SG190186","",77,"NI927ROE-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 18:11","18:59","Não"],["0030488619","MT RAMAL","NVS01","SG190207","S241060",76,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:41","14:29","Não"],["BA03704192","MT TRONCO","ALC12","38020","S202764",75,"MG531SOE-B","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:31","20:39","Sim"],["0030444765","MT RAMAL","ALC10","SG185113","S231032",67,"SG010SOE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 03:51","33:20","Não"],["0030484443","MT RAMAL","VDP01","SG277021","S305107",66,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:29","14:41","Não"],["0030489583","MT RAMAL","VDP05","SG277436","SG57286",62,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:15","13:55","Não"],["0030489903","MT RAMAL","VDP09","SG97191","SG57292",62,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:28","13:42","Não"],["0030490349","MT RAMAL","SPT08","SG91818","S241555",62,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:54","13:16","Não"],["0030484495","MT RAMAL","ALC10","SG185663","S201795",61,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:30","14:40","Não"],["0030448665","MT RAMAL","MPA16","SG191692","SG95858",56,"SG233PPE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 12:10","25:00","Não"],["0030490087","MT RAMAL","ALC10","SG187614","S250225",56,"SG232PPE-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:38","13:32","Não"],["0030489689","MT RAMAL","ARS08","SG191103","S210736",56,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 23:21","13:49","Não"],["0030484411","MT RAMAL","GAB10","SG190010","S220554",56,"SG202PPE-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:28","14:42","Não"],["0030488175","MT RAMAL","GAB07","SG188085","SG94939",56,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:38","14:32","Não"],["BA03705378","MT TRONCO","GXD02","37369","S200613",54,"SG018SOE-B","Em Execução","DESCONEXÃO MANUAL OU MANOBRAS","02/12/2026 22:41","14:29","Sim"],["0030450145","MT RAMAL","PDR06","SG187515","S251551",52,"SG026MOE-C","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 14:27","22:43","Não"],["0030488099","MT RAMAL","ARS08","SG191426","SG96110",52,"","Aguardando Despacho","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:36","14:34","Não"],["0030489109","MT RAMAL","GAB10","SG188116","",49,"SG231PPE-B","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:57","14:13","Não"],["0030489505","MT RAMAL","ARS01","SG90591","SG92513",45,"SG206PPE-B","Em Execução","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 22:30","14:40","Não"],["BA03703428","MT TRONCO","PDR09","SG35357","SG95451",43,"","Aguardando Despacho","AVARIA","02/12/2026 08:54","28:16","Não"],["BA03704490","MT TRONCO","VDP04","VDP04","S305022",39,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 16:56","20:15","Sim"],["BA03704772","MT TRONCO","RBN03","RBN03","S335318",34,"","Aguardando Despacho","DISPARO DE CABECEIRA","02/12/2026 17:29","19:41","Sim"],["BA03705214","MT RAMAL","ARS03","SG91259","",26,"","Aguardando Despacho","DESCONEXÃO MANUAL OU MANOBRAS","02/12/2026 19:16","17:54","Não"],["BA03704260","MT TRONCO","NVS02","NVS02","S240603",24,"SG003SOE-C","Despachado","DISPARO DE CABECEIRA","02/12/2026 16:39","20:31","Sim"],["0030449405","MT RAMAL","RBN04","SG59083","SG40496",5,"SG023ROE-C","Deslocamento","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 13:20","23:50","Não"],["0030449165","MT TRONCO","ALC06","SG42169","U42169",1,"SG009SOE-C","Despachado","PROTEÇÕES INTERMEDIÁRIAS","02/12/2026 12:39","24:31","Sim"]],"so_sem_equipe":false};
+let DL=null,PNG=null,DB=null,USER=null,ME=null,canW=null,BASE=null,REG=[],names={},loaded={b:false,r:false};
+const S={nivel:'',sit:'',sis:'',q:''};
+let edit=null;
+const COLS=['num','nivel','ali','pe','cd','cli','eqSis','stSis','tipo','ini','dur','prio'];
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)};
+const setState=(t,err)=>{const e=$('state');e.textContent=t||'';e.className='note'+(err?' err':'')};
+const fmtT=ms=>{if(!ms)return'';const d=new Date(+ms),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const str=(v,n=200)=>String(v==null?'':v).slice(0,n);
+
+function rows(){if(!BASE||!Array.isArray(BASE.rows))return[];return BASE.rows.filter(r=>String(r[9]||'').startsWith('02/12/2026')).map(r=>{const o={};COLS.forEach((k,i)=>o[k]=r[i]==null?'':r[i]);o.cli=+o.cli||0;o.num=String(o.num);return o})}
+function byInc(){const m=new Map();REG.forEach(r=>{const k=String(r.inc||'');if(!m.has(k))m.set(k,[]);m.get(k).push(r)});m.forEach(l=>l.sort((a,b)=>(+a.criadoEm||0)-(+b.criadoEm||0)));return m}
+
+function vis(R,M){const q=S.q.trim().toUpperCase();return R.filter(r=>(!S.nivel||r.nivel===S.nivel)&&(!S.sis||(S.sis==='sem'?!r.eqSis:!!r.eqSis))&&(!S.sit||(S.sit==='sem'?!M.has(r.num):M.has(r.num)))&&(!q||[r.num,r.ali,r.pe,r.cd,r.eqSis,...(M.get(r.num)||[]).map(x=>`${x.equipe} ${x.resp}`)].join(' ').toUpperCase().includes(q))).sort((a,b)=>b.cli-a.cli)}
+function render(){
+ document.querySelectorAll('#fNivel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.nivel));
+ document.querySelectorAll('#fSis button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.sis));
+ document.querySelectorAll('#fSit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.sit));
+ const R=rows(),M=byInc();
+ if(BASE){$('title').textContent=`Cadastro de equipes — MT Tronco e MT Ramal ${BASE.so_sem_equipe?'sem equipe ':''}de ${str(BASE.dia,10)}`;
+  $('sub').textContent=`Base: ${str(BASE.fonte,120)}${BASE.postadoEm?` · postada em ${fmtT(BASE.postadoEm)}`:''} · ordenado pelo maior número de clientes afetados`}
+ else if(loaded.b)$('sub').textContent='Nenhuma base postada ainda.';
+ const done=R.filter(r=>M.has(r.num)),todo=R.filter(r=>!M.has(r.num));
+ const eqU=new Set();R.forEach(r=>(M.get(r.num)||[]).forEach(x=>eqU.add(str(x.equipe,40).toUpperCase())));
+ const cliTodo=todo.reduce((a,r)=>a+r.cli,0);
+ $('kpis').innerHTML=`<div class="kpi"><b>${nf(R.length)}</b><span>incidências ${BASE&&BASE.so_sem_equipe?'sem equipe no sistema':'na base'}<br>(${nf(R.filter(r=>r.nivel==='MT TRONCO').length)} tronco · ${nf(R.filter(r=>r.nivel==='MT RAMAL').length)} ramal · ${nf(R.filter(r=>!r.eqSis).length)} sem equipe no sistema)</span></div>
+ <div class="kpi ok"><b>${nf(done.length)}</b><span>com equipe cadastrada · ${nf(eqU.size)} equipe${eqU.size===1?'':'s'}</span></div>
+ <div class="kpi alert"><b>${nf(todo.length)}</b><span>sem equipe cadastrada · ${nf(cliTodo)} clientes</span></div>`;
+ $('prog').innerHTML=R.length?`<i style="width:${done.length/R.length*100}%"></i>`:'';
+ const L=vis(R,M);
+ $('count').textContent=`${nf(L.length)} incidências · ${nf(L.reduce((a,r)=>a+r.cli,0))} clientes afetados`;
+ const w=canW!==false&&!!DB;
+ $('list').innerHTML=L.map(r=>{const regs=M.get(r.num)||[];
+  return `<article class="inc ${regs.length?'done':'todo'}"><div>
+  <div class="l1"><span class="tag ${tagC[r.nivel]||''}">${esc(r.nivel)}</span><span class="ali">${esc(r.ali)}</span><span class="cli">${nf(r.cli)} <small>clientes</small></span></div>
+  <div class="l2">${esc(r.num)} · Ponto elétrico ${esc(r.pe||'—')} · aberta há ${esc(r.dur)}${r.prio==='Sim'?' · prioridade':''}${r.eqSis?` · no sistema: <b>${esc(r.eqSis)}</b>`:''}</div>
+  </div><div class="regs">${regs.map(x=>`<div class="reg"><b>${esc(str(x.equipe,40))}</b><span class="st">${esc(str(x.status,30))}</span>${w?`<button class="linkb" data-ed="${esc(x.id)}">Editar</button>`:''}
+  <span class="m">${[x.resp?`Resp. ${esc(str(x.resp,80))}`:'',x.cheg?`chegada prev. ${esc(str(x.cheg,5))}`:'',`às ${esc(fmtT(x.em).slice(6))}`].filter(Boolean).join(' · ')}</span>
+  ${x.obs?`<span class="obs">${esc(str(x.obs,1000))}</span>`:''}</div>`).join('')}
+  ${w?`<button class="btn ${regs.length?'':'pri'} add" data-add="${esc(r.num)}">${regs.length?'+ Outra equipe':'Cadastrar equipe'}</button>`:(regs.length?'':'<span class="tag sem">sem equipe cadastrada</span>')}</div></article>`}).join('')||`<p class="empty">${R.length?'Nenhuma incidência com estes filtros.':(loaded.b?'A base ainda não foi postada.':'Carregando…')}</p>`;
+ const eqs=new Set();R.forEach(r=>r.eqSis&&eqs.add(r.eqSis));REG.forEach(x=>x.equipe&&eqs.add(str(x.equipe,40)));
+ $('eqs').innerHTML=[...eqs].sort().map(e=>`<option value="${esc(e)}">`).join('');
+}
+
+async function resolveNames(){if(!USER)return;const ids=[...new Set(REG.map(r=>r.por).filter(x=>typeof x==='string'))];if(!ids.length)return;
+ try{const ps=await USER.profiles(ids);let ch=false;ids.forEach(i=>{const n=(ps&&ps[i]&&ps[i].name)||'';if(n&&names[i]!==n){names[i]=n;ch=true}});if(ch)render()}catch(e){}}
+
+function openDlg(num,id){
+ const r=rows().find(x=>x.num===num);edit={num,id:id||null,r};
+ const x=id?REG.find(g=>g.id===id):null;
+ $('dlgT').textContent=x?'Editar cadastro de equipe':'Cadastrar equipe';
+ $('dlgCtx').textContent=r?`${r.num} · ${r.nivel} · ${r.ali} · ${nf(r.cli)} clientes${r.eqSis?` · no sistema: ${r.eqSis}`:''}`:num;
+ $('fEquipe').value=x?str(x.equipe,40):'';$('fResp').value=x?str(x.resp,80):'';$('fStatus').value=x&&STS.includes(x.status)?x.status:STS[0];
+ $('fCheg').value=x?str(x.cheg,5):'';$('fObs').value=x?str(x.obs,1000):'';
+ $('del').hidden=!x;$('fErr').textContent='';$('save').disabled=false;
+ $('dlg').hidden=false;$('fEquipe').focus();
+}
+const closeDlg=()=>{$('dlg').hidden=true;const b=edit&&document.querySelector(`[data-add="${CSS.escape(edit.num)}"]`);edit=null;b&&b.focus()};
+function dbErr(e){const c=e&&e.code;if(c==='invalid_argument'){canW=false;render();return 'Seu acesso a esta página é só de leitura. Peça ao responsável acesso de Contribuidor (Contributor).'}
+ if(c==='quota_exceeded')return 'O limite de cadastros desta página foi atingido. Avise o responsável.';
+ if(c==='resource_exhausted')return 'Muitas gravações seguidas. Espere alguns segundos e tente de novo.';
+ return 'Não foi possível salvar agora. Verifique a conexão e tente de novo.'}
+
+$('frm').addEventListener('submit',async e=>{e.preventDefault();if(!edit||!DB)return;
+ const eq=$('fEquipe').value.trim().toUpperCase();if(!eq){$('fErr').textContent='Informe o código da equipe.';$('fEquipe').focus();return}
+ const old=edit.id?REG.find(g=>g.id===edit.id):null;const r=edit.r||{};
+ const data={inc:edit.num,nivel:r.nivel||'',ali:r.ali||'',equipe:eq.slice(0,40),resp:$('fResp').value.trim().slice(0,80),status:$('fStatus').value,qtd:old&&old.qtd?old.qtd:null,saida:old&&old.saida?old.saida:'',cheg:$('fCheg').value,obs:$('fObs').value.trim().slice(0,1000),por:ME||null,em:Date.now(),criadoEm:old&&old.criadoEm?old.criadoEm:Date.now(),criadoPor:old&&old.criadoPor!==undefined?old.criadoPor:(ME||null)};
+ $('save').disabled=true;$('fErr').textContent='';
+ try{const ref=edit.id?DB.collection('registros').doc(edit.id):DB.collection('registros').doc();await ref.set(data);toast(`Equipe ${eq} salva em ${edit.num}`);closeDlg()}
+ catch(err){$('fErr').textContent=dbErr(err);$('save').disabled=false}});
+$('del').onclick=async()=>{if(!edit||!edit.id)return;
+ if($('del').dataset.c!=='1'){$('del').dataset.c='1';$('del').textContent='Confirmar exclusão';return}
+ $('del').disabled=true;try{await DB.collection('registros').doc(edit.id).delete();toast('Cadastro excluído');closeDlg()}catch(err){$('fErr').textContent=dbErr(err)}
+ finally{$('del').disabled=false;$('del').dataset.c='';$('del').textContent='Excluir cadastro'}};
+$('cancel').onclick=closeDlg;
+$('frm').addEventListener('input',()=>{$('fErr').textContent=''});
+$('dlg').addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg()});
+$('list').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a)return openDlg(a.dataset.add);const ed=e.target.closest('[data-ed]');if(ed){const x=REG.find(g=>g.id===ed.dataset.ed);if(x)openDlg(String(x.inc),x.id)}});
+$('fNivel').onclick=e=>{const b=e.target.closest('button');if(b){S.nivel=b.dataset.v;render()}};
+$('fSis').onclick=e=>{const b=e.target.closest('button');if(b){S.sis=b.dataset.v;render()}};
+$('fSit').onclick=e=>{const b=e.target.closest('button');if(b){S.sit=b.dataset.v;render()}};
+let qt;$('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},150)};
+
+$('cp').onclick=async()=>{const R=rows(),M=byInc();const H=['Incidência','Nível de Tensão','Alimentador','Ponto Elétrico','CD','Cli Af Atual','Equipe no sistema','Status no sistema','Equipe cadastrada','Responsável','Integrantes','Situação','Saída','Chegada prevista','Observação','','Atualizado em'];
+ const cl=v=>String(v==null?'':v).replace(/[\t\r\n]+/g,' ');
+ const lines=[H.join('\t')];R.sort((a,b)=>b.cli-a.cli).forEach(r=>{const g=M.get(r.num);const base=[r.num,r.nivel,r.ali,r.pe,r.cd,r.cli,r.eqSis,r.stSis];
+  if(!g)lines.push([...base,'','','','','','','','',''].map(cl).join('\t'));else g.forEach(x=>lines.push([...base,x.equipe,x.resp,x.qtd||'',x.status,x.saida,x.cheg,x.obs,'',fmtT(x.em)].map(cl).join('\t')))});
+ try{await navigator.clipboard.writeText(lines.join('\n'));toast(`${nf(lines.length-1)} linhas copiadas — cole no Excel`)}catch(e){toast('Não foi possível copiar neste navegador')}};
+
+function tableRows(){const R=rows(),M=byInc();const H=['Incidência','Nível de Tensão','Alimentador','Ponto Elétrico','CD','Cli Af Atual','Equipe no sistema','Status no sistema','Equipe cadastrada','Responsável','Situação','Chegada prevista','Observação','Atualizado em'];
+ const out=[H];R.sort((a,b)=>b.cli-a.cli).forEach(r=>{const g=M.get(r.num);const b=[r.num,r.nivel,r.ali,r.pe,r.cd,r.cli,r.eqSis,r.stSis];if(!g)out.push([...b,'','','','','',''].concat([]));else g.forEach(x=>out.push([...b,x.equipe||'',x.resp||'',x.status||'',x.cheg||'',x.obs||'',fmtT(x.em)]))});return out}
+$('xl').onclick=async()=>{try{const ws=XLSX.utils.aoa_to_sheet(tableRows());ws['!cols']=[12,11,11,13,10,10,14,18,16,18,15,10,40,13].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cadastro');
+ const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});const now=new Date(),p=n=>String(n).padStart(2,'0');
+ await DL.save({filename:`cadastro_equipes_MT_${(BASE?str(BASE.dia,10):'').replace(/\//g,'-')}_${p(now.getHours())}h${p(now.getMinutes())}.xlsx`,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('Excel baixado')}catch(e){toast('Não foi possível gerar o Excel')}};
+$('wipe').onclick=()=>{const b=$('wipe');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Clique de novo para confirmar: apaga todos os cadastros deste navegador';return}
+ ST.regs={};save();fire();b.dataset.c='';b.textContent='Apagar todos os cadastros';toast('Cadastros apagados')};
+/* ---- postar base (editores) ---- */
+const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+const H={num:'NUMERO',nivel:'NIVEL DE TENSAO',ali:'ALIMENTADOR',pe:'PONTO ELETRICO',cd:'CD',cli:'CLI AF ATUAL',eqSis:'EQUIPE',stSis:'STATUS EXECUCAO',tipo:'TIPO',ini:'DATA INICIO',dur:'DURACAO',prio:'PRIORIDADE'};
+const txt=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
+const toInt=v=>{const t=String(v||'').replace(/[^\d-]/g,'');return t?parseInt(t,10):0};
+let UP=null;
+function parse(wb){for(const name of wb.SheetNames){const ws=wb.Sheets[name];let mr=0,mc=0;
+ for(const k of Object.keys(ws)){if(k[0]==='!')continue;const c=XLSX.utils.decode_cell(k);if(c.r>mr)mr=c.r;if(c.c>mc)mc=c.c}
+ ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:mr,c:mc}});
+ const A=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+ const hi=A.findIndex(r=>r.some(c=>norm(c)==='CLI AF ATUAL')&&r.some(c=>norm(c)==='ALIMENTADOR'));if(hi<0)continue;
+ const hd=A[hi].map(norm),ix={};for(const [k,h] of Object.entries(H))ix[k]=hd.indexOf(h);
+ const miss=['num','nivel','ali','cli','ini'].filter(k=>ix[k]<0).map(k=>H[k]);if(miss.length)throw new Error('Faltam as colunas: '+miss.join(', '));
+ const out=[];for(const r of A.slice(hi+1)){const g=k=>ix[k]<0?'':r[ix[k]];const nv=norm(g('nivel'));if(nv!=='MT TRONCO'&&nv!=='MT RAMAL')continue;if(!txt(g('num')))continue;
+  out.push(COLS.map(k=>k==='cli'?toInt(g(k)):k==='nivel'?nv:txt(g(k))))}
+ return out}
+ throw new Error('Não encontrei o cabeçalho do Relatório de Incidências (colunas Alimentador e Cli Af Atual).')}
+function upFile(f){$('upErr').textContent='';$('prev').hidden=true;if(!f)return;
+ if(typeof XLSX==='undefined'){$('upErr').textContent='O leitor de planilhas não carregou.';return}
+ const fr=new FileReader();fr.onload=()=>{try{const wb=XLSX.read(new Uint8Array(fr.result),{type:'array',nodim:true});const all=parse(wb);
+  const days=[...new Set(all.map(r=>(/^\d{2}\/\d{2}\/\d{4}/.exec(r[9])||[''])[0]).filter(Boolean))].sort((a,b)=>a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')));
+  if(!days.includes(DIA_FIXO))throw new Error(`Este relatório não tem incidências MT TRONCO ou MT RAMAL com início em ${DIA_FIXO}.`);
+  UP={all,name:f.name};$('dia').innerHTML=`<option>${DIA_FIXO}</option>`;$('dia').value=DIA_FIXO;prevUp();$('prev').hidden=false}
+  catch(err){$('upErr').textContent=err.message||'Arquivo não reconhecido.'}};fr.readAsArrayBuffer(f)}
+const DIA_FIXO='02/12/2026';
+const pick=()=>{const d=DIA_FIXO,so=$('soSem').checked;return UP.all.filter(r=>String(r[9]).startsWith(d)&&(!so||!r[6]))};
+function prevUp(){if(!UP)return;const s=pick();
+ $('prevTxt').textContent=`${nf(s.length)} incidências (${s.filter(r=>r[1]==='MT TRONCO').length} tronco · ${s.filter(r=>r[1]==='MT RAMAL').length} ramal) · ${nf(s.reduce((a,r)=>a+r[5],0))} clientes`}
+$('dia').onchange=prevUp;$('soSem').onchange=prevUp;
+$('file').onchange=e=>{upFile(e.target.files[0]);e.target.value=''};
+const dz=$('drop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));dz.addEventListener('drop',e=>upFile(e.dataTransfer.files[0]));
+$('pub').onclick=async()=>{if(!UP||!DB)return;const d=DIA_FIXO,so=$('soSem').checked;const s=pick().sort((a,b)=>b[5]-a[5]);
+
+ $('pub').disabled=true;try{await DB.doc('base/atual').set({dia:d,fonte:`${UP.name}`,postadoEm:Date.now(),rows:s,so_sem_equipe:so});toast(`Base de ${d} carregada: ${s.length} incidências`);$('prev').hidden=true;UP=null}
+ catch(err){$('upErr').textContent=err&&err.code==='invalid_argument'?'Somente o dono ou um Editor pode postar a base.':dbErr(err)}finally{$('pub').disabled=false}};
+
+/* ---- PNG ---- */
+function fit(ctx,t,w){t=String(t==null?'':t);if(ctx.measureText(t).width<=w)return t;while(t.length>1&&ctx.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+async function makePng(){
+ try{await document.fonts.ready}catch(e){}
+ const R=rows(),M=byInc(),L=vis(R,M);const F='"Schibsted Grotesk",Arial,sans-serif';
+ const W=1600,X=40,LH=30,PAD=12,HEAD=190,TH=46,FOOT=56;
+ const C=[{k:'nivel',t:'Nível',x:40,w:140},{k:'ali',t:'Alimentador',x:190,w:140},{k:'num',t:'Incidência',x:340,w:160},{k:'pe',t:'Ponto elétrico',x:510,w:160},{k:'cli',t:'Cli Af',x:680,w:110,r:true},{k:'eq',t:'Equipe(s) atribuída(s)',x:820,w:740}];
+ const hs=L.map(r=>Math.max(1,(M.get(r.num)||[]).length)*LH+PAD*2);
+ const H=HEAD+TH+hs.reduce((a,b)=>a+b,0)+FOOT;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,W,H);c.textBaseline='middle';
+ const done=L.filter(r=>M.has(r.num)).length,cli=L.reduce((a,r)=>a+r.cli,0);
+ const now=new Date(),p=n=>String(n).padStart(2,'0'),ts=`${p(now.getDate())}/${p(now.getMonth()+1)}/${now.getFullYear()} ${p(now.getHours())}:${p(now.getMinutes())}`;
+ c.fillStyle='#00a86b';c.fillRect(0,0,W,10);
+ c.fillStyle='#0b0b0b';c.font=`800 36px ${F}`;c.fillText(fit(c,`Equipes atribuídas — MT Tronco e MT Ramal${BASE&&BASE.so_sem_equipe?' sem equipe no sistema':''} · ${BASE?str(BASE.dia,10):''}`,W-80),X,58);
+ c.font=`400 19px ${F}`;c.fillStyle='#5b615e';
+ const filt=[S.nivel||'Tronco e ramal',S.sis==='sem'?'sem equipe no sistema':S.sis==='com'?'com equipe no sistema':'',S.sit==='sem'?'sem cadastro':S.sit==='com'?'cadastradas':'',S.q?`busca "${S.q.trim()}"`:''].filter(Boolean).join(' · ');
+ c.fillText(fit(c,`Gerado em ${ts} · ${filt} · base: ${BASE?str(BASE.fonte,90):''}`,W-80),X,100);
+ c.font=`800 24px ${F}`;let kx=X;const kp=[[`${nf(L.length)} incidências`,'#0b0b0b'],[`${nf(done)} com equipe`,'#007a4e'],[`${nf(L.length-done)} sem equipe`,'#c2185b'],[`${nf(cli)} clientes afetados`,'#0b0b0b']];
+ kp.forEach(([t,col],i)=>{c.fillStyle=col;c.fillText(t,kx,148);kx+=c.measureText(t).width+(i<kp.length-1?44:0);if(i<kp.length-1){c.fillStyle='#c8ccca';c.fillRect(kx-24,136,2,24)}});
+ let y=HEAD;c.fillStyle='#0b0b0b';c.fillRect(0,y,W,TH);c.fillStyle='#fff';c.font=`800 18px ${F}`;
+ C.forEach(o=>{c.textAlign=o.r?'right':'left';c.fillText(o.t,o.r?o.x+o.w:o.x,y+TH/2)});c.textAlign='left';y+=TH;
+ L.forEach((r,i)=>{const regs=M.get(r.num)||[],h=hs[i];
+  c.fillStyle=i%2?'#f4f7f5':'#fff';c.fillRect(0,y,W,h);c.fillStyle=regs.length?'#00a86b':'#c2185b';c.fillRect(0,y,8,h);
+  const cy=y+PAD+LH/2;
+  c.font=`800 15px ${F}`;const nt=r.nivel,nw=c.measureText(nt).width+16;c.fillStyle=r.nivel==='MT TRONCO'?'#0b0b0b':'#00a86b';c.fillRect(40,cy-13,nw,26);c.fillStyle='#fff';c.fillText(nt,48,cy+1);
+  c.fillStyle='#0b0b0b';c.font=`800 20px ${F}`;c.fillText(fit(c,r.ali,140),190,cy);
+  c.font=`400 18px ${F}`;c.fillText(fit(c,r.num,160),340,cy);c.fillText(fit(c,r.pe||'—',160),510,cy);
+  c.font=`800 20px ${F}`;c.textAlign='right';c.fillText(nf(r.cli),790,cy);c.textAlign='left';
+  if(!regs.length){c.font=`800 18px ${F}`;c.fillStyle='#ffd6e0';const t='SEM EQUIPE CADASTRADA',tw=c.measureText(t).width+20;c.fillRect(820,cy-15,tw,30);c.fillStyle='#c2185b';c.fillText(t,830,cy+1)}
+  regs.forEach((x,j)=>{const yy=cy+j*LH;c.font=`800 20px ${F}`;c.fillStyle='#0b0b0b';const eq=fit(c,str(x.equipe,40),260);c.fillText(eq,820,yy);const ew=c.measureText(eq).width;
+   c.font=`400 18px ${F}`;c.fillStyle='#3d4441';const rest=[str(x.status,30),x.resp?`Resp. ${str(x.resp,80)}`:'',x.cheg?`cheg. ${str(x.cheg,5)}`:''].filter(Boolean).join(' · ');
+   c.fillText(fit(c,rest?' · '+rest:'',740-ew-6),820+ew+6,yy)});
+  c.fillStyle='#e3e6e4';c.fillRect(0,y+h-1,W,1);y+=h});
+ if(!L.length){c.font=`400 20px ${F}`;c.fillStyle='#5b615e';c.fillText('Nenhuma incidência com estes filtros.',X,y+28)}
+ c.font=`400 16px ${F}`;c.fillStyle='#5b615e';c.fillText('Cadastro de Equipes MT · equipes informadas pelos colaboradores no painel',X,H-FOOT/2);
+ const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+ return {blob,name:`equipes_MT_${(BASE?str(BASE.dia,10):'').replace(/\//g,'-')}_${p(now.getHours())}h${p(now.getMinutes())}.png`,n:L.length,done};
+}
+let pngUrl=null;
+$('png').onclick=async()=>{$('png').disabled=true;try{PNG=await makePng();if(pngUrl)URL.revokeObjectURL(pngUrl);pngUrl=URL.createObjectURL(PNG.blob);$('pngImg').src=pngUrl;
+ $('pngCtx').textContent=`${nf(PNG.n)} incidências (${nf(PNG.done)} com equipe) · segue os filtros escolhidos na tela · ${PNG.name}`;$('pngErr').textContent='';$('pngDlg').hidden=false;$('pngSave').focus()}
+ catch(e){toast('Não foi possível gerar a imagem')}finally{$('png').disabled=false}};
+$('pngSave').onclick=async()=>{if(!PNG||!DL)return;$('pngErr').textContent='';try{await DL.save({filename:PNG.name,data:PNG.blob});toast('PNG salvo')}
+ catch(e){const c=e&&e.code;$('pngErr').textContent=c==='declined'?'Download cancelado.':c==='rate_limited'?'Aguarde um instante e tente de novo.':c==='host_unavailable'?'Este app não salva arquivos; abra o painel no navegador do computador.':'Não foi possível baixar aqui. Use "Copiar imagem" ou o botão direito na imagem.'}};
+$('pngCopy').onclick=async()=>{if(!PNG)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':PNG.blob})]);toast('Imagem copiada — cole no WhatsApp, Teams ou e-mail')}catch(e){$('pngErr').textContent='O navegador não deixou copiar. Clique com o botão direito na imagem e escolha "Copiar imagem".'}};
+$('pngClose').onclick=()=>{$('pngDlg').hidden=true;$('png').focus()};
+$('pngDlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('pngClose').click()});
+$('pngDlg').addEventListener('click',e=>{if(e.target===$('pngDlg'))$('pngClose').click()});
+
+/* ---- modo arquivo local: dados salvos neste navegador ---- */
+const KEY='cadastroEquipesMT_v1';
+const LS={get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch(e){return {}}},put(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){return false}}};
+let ST=LS.get();if(!ST.regs)ST.regs={};if(!ST.base)ST.base=EMB;
+const subs=[];const fire=()=>setTimeout(()=>subs.forEach(f=>f()),0);
+const save=()=>{if(!LS.put(ST))setState('Este navegador não está guardando os dados (modo anônimo ou bloqueio). Gere o PNG/Excel antes de fechar.',true)};
+const snap=(id,d)=>({id,exists:d!==undefined&&d!==null,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}});
+const mkDoc=(col,id)=>({id,async set(d){const v=JSON.parse(JSON.stringify(d));if(col==='base')ST.base=v;else ST.regs[id]=v;save();fire()},
+ async delete(){delete ST.regs[id];save();fire()},
+ onSnapshot(cb){const f=()=>cb(snap(id,col==='base'?ST.base:ST.regs[id]));subs.push(f);setTimeout(f,0);return()=>{}}});
+DB={doc:p=>{const [c,id]=p.split('/');return mkDoc(c,id)},collection:c=>({doc:id=>mkDoc(c,id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7))),
+ onSnapshot(cb){const f=()=>{const docs=Object.keys(ST.regs).map(k=>snap(k,ST.regs[k]));cb({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0);return()=>{}}})};
+DL={async save({filename,data}){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};
+canW=true;$('adminSec').hidden=false;loaded.b=true;loaded.r=true;
+DB.doc('base/atual').onSnapshot(s=>{BASE=s.exists?s.data():null;render()});
+DB.collection('registros').onSnapshot(s=>{REG=s.docs.map(d=>({...d.data(),id:d.id}));render()});
+}
+</script>
+</body>
+</html>
