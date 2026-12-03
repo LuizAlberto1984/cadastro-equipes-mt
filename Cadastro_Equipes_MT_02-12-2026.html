@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cadastro de Equipes MT (arquivo)</title>
+<title>Cadastro de Equipes MT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +85,7 @@ input,select,textarea{font:16px var(--ff);min-height:44px;padding:8px 12px;borde
 <header class="band"><div class="wrap">
 <h1 id="title">Cadastro de equipes — incidências MT Tronco e MT Ramal</h1>
 <p class="sub" id="sub">Carregando a base…</p>
-<p class="sub" style="margin-top:6px">Os cadastros ficam salvos neste navegador. Para devolver, use <b>Gerar PNG das equipes</b> ou <b>Baixar Excel</b>.</p>
+<p class="sub" style="margin-top:6px" id="sync">Conectando à planilha…</p>
 <p class="note" id="state" role="status"></p>
 <div class="kpis" id="kpis"></div>
 <div class="prog" id="prog" aria-hidden="true"></div>
@@ -108,7 +108,7 @@ input,select,textarea{font:16px var(--ff);min-height:44px;padding:8px 12px;borde
 <label class="drop" id="drop" for="file"><b>Arraste o relatório .xlsx aqui</b><span class="sub">ou clique para escolher</span><input type="file" id="file" accept=".xlsx,.xlsm,.xls"></label>
 <div class="prev" id="prev" hidden><label for="dia" style="font-weight:600">Dia de início (fixo)</label><select id="dia" disabled></select><label style="display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" id="soSem" style="width:20px;min-height:20px"> Somente sem equipe no sistema</label><span id="prevTxt"></span><button class="btn pri" id="pub">Usar esta base</button></div>
 <p class="err" id="upErr" role="status"></p>
-<p class="sub" style="margin-top:16px">Os cadastros ficam salvos neste navegador, neste computador. <button class="linkb" id="wipe">Apagar todos os cadastros</button></p>
+<p class="sub" style="margin-top:16px">A troca de base vale só para este navegador. Os cadastros ficam na planilha Google e aparecem para todos que abrirem o link.</p>
 </div>
 </section>
 </div></main>
@@ -117,6 +117,7 @@ input,select,textarea{font:16px var(--ff);min-height:44px;padding:8px 12px;borde
 <form class="box" id="frm" novalidate>
 <h2 id="dlgT">Cadastrar equipe</h2>
 <p class="ctx" id="dlgCtx"></p>
+<div class="fld"><label for="fPor">Seu nome (quem está cadastrando) *</label><input id="fPor" autocomplete="name" maxlength="60"></div>
 <div class="fld"><label for="fEquipe">Equipe (código) *</label><input id="fEquipe" list="eqs" autocomplete="off" placeholder="Ex.: SG010SOE-B" required></div>
 <div class="fld"><label for="fResp">Responsável / encarregado</label><input id="fResp" autocomplete="off"></div>
 <div class="row2">
@@ -184,7 +185,7 @@ function render(){
   <div class="l1"><span class="tag ${tagC[r.nivel]||''}">${esc(r.nivel)}</span><span class="ali">${esc(r.ali)}</span><span class="cli">${nf(r.cli)} <small>clientes</small></span></div>
   <div class="l2">${esc(r.num)} · Ponto elétrico ${esc(r.pe||'—')} · aberta há ${esc(r.dur)}${r.prio==='Sim'?' · prioridade':''}${r.eqSis?` · no sistema: <b>${esc(r.eqSis)}</b>`:''}</div>
   </div><div class="regs">${regs.map(x=>`<div class="reg"><b>${esc(str(x.equipe,40))}</b><span class="st">${esc(str(x.status,30))}</span>${w?`<button class="linkb" data-ed="${esc(x.id)}">Editar</button>`:''}
-  <span class="m">${[x.resp?`Resp. ${esc(str(x.resp,80))}`:'',x.cheg?`chegada prev. ${esc(str(x.cheg,5))}`:'',`às ${esc(fmtT(x.em).slice(6))}`].filter(Boolean).join(' · ')}</span>
+  <span class="m">${[x.resp?`Resp. ${esc(str(x.resp,80))}`:'',x.cheg?`chegada prev. ${esc(str(x.cheg,5))}`:'',`${x.por?`por ${esc(str(x.por,60))} `:''}às ${esc(fmtT(x.em).slice(6))}`].filter(Boolean).join(' · ')}</span>
   ${x.obs?`<span class="obs">${esc(str(x.obs,1000))}</span>`:''}</div>`).join('')}
   ${w?`<button class="btn ${regs.length?'':'pri'} add" data-add="${esc(r.num)}">${regs.length?'+ Outra equipe':'Cadastrar equipe'}</button>`:(regs.length?'':'<span class="tag sem">sem equipe cadastrada</span>')}</div></article>`}).join('')||`<p class="empty">${R.length?'Nenhuma incidência com estes filtros.':(loaded.b?'A base ainda não foi postada.':'Carregando…')}</p>`;
  const eqs=new Set();R.forEach(r=>r.eqSis&&eqs.add(r.eqSis));REG.forEach(x=>x.equipe&&eqs.add(str(x.equipe,40)));
@@ -202,21 +203,25 @@ function openDlg(num,id){
  $('fEquipe').value=x?str(x.equipe,40):'';$('fResp').value=x?str(x.resp,80):'';$('fStatus').value=x&&STS.includes(x.status)?x.status:STS[0];
  $('fCheg').value=x?str(x.cheg,5):'';$('fObs').value=x?str(x.obs,1000):'';
  $('del').hidden=!x;$('fErr').textContent='';$('save').disabled=false;
- $('dlg').hidden=false;$('fEquipe').focus();
+ let nm='';try{nm=localStorage.getItem('cadNome')||''}catch(e){}
+ $('fPor').value=nm||(x&&x.por?str(x.por,60):'');
+ $('dlg').hidden=false;($('fPor').value?$('fEquipe'):$('fPor')).focus();
 }
 const closeDlg=()=>{$('dlg').hidden=true;const b=edit&&document.querySelector(`[data-add="${CSS.escape(edit.num)}"]`);edit=null;b&&b.focus()};
 function dbErr(e){const c=e&&e.code;if(c==='invalid_argument'){canW=false;render();return 'Seu acesso a esta página é só de leitura. Peça ao responsável acesso de Contribuidor (Contributor).'}
  if(c==='quota_exceeded')return 'O limite de cadastros desta página foi atingido. Avise o responsável.';
  if(c==='resource_exhausted')return 'Muitas gravações seguidas. Espere alguns segundos e tente de novo.';
- return 'Não foi possível salvar agora. Verifique a conexão e tente de novo.'}
+ return 'Não foi possível gravar na planilha agora. Verifique a internet e tente de novo.'}
 
 $('frm').addEventListener('submit',async e=>{e.preventDefault();if(!edit||!DB)return;
+ const por=$('fPor').value.trim().slice(0,60);if(!por){$('fErr').textContent='Informe o seu nome.';$('fPor').focus();return}
+ try{localStorage.setItem('cadNome',por)}catch(e){}
  const eq=$('fEquipe').value.trim().toUpperCase();if(!eq){$('fErr').textContent='Informe o código da equipe.';$('fEquipe').focus();return}
  const old=edit.id?REG.find(g=>g.id===edit.id):null;const r=edit.r||{};
- const data={inc:edit.num,nivel:r.nivel||'',ali:r.ali||'',equipe:eq.slice(0,40),resp:$('fResp').value.trim().slice(0,80),status:$('fStatus').value,qtd:old&&old.qtd?old.qtd:null,saida:old&&old.saida?old.saida:'',cheg:$('fCheg').value,obs:$('fObs').value.trim().slice(0,1000),por:ME||null,em:Date.now(),criadoEm:old&&old.criadoEm?old.criadoEm:Date.now(),criadoPor:old&&old.criadoPor!==undefined?old.criadoPor:(ME||null)};
- $('save').disabled=true;$('fErr').textContent='';
- try{const ref=edit.id?DB.collection('registros').doc(edit.id):DB.collection('registros').doc();await ref.set(data);toast(`Equipe ${eq} salva em ${edit.num}`);closeDlg()}
- catch(err){$('fErr').textContent=dbErr(err);$('save').disabled=false}});
+ const data={inc:edit.num,nivel:r.nivel||'',ali:r.ali||'',equipe:eq.slice(0,40),resp:$('fResp').value.trim().slice(0,80),status:$('fStatus').value,qtd:old&&old.qtd?old.qtd:null,saida:old&&old.saida?old.saida:'',cheg:$('fCheg').value,obs:$('fObs').value.trim().slice(0,1000),por,quando:fmtT(Date.now()),em:Date.now(),criadoEm:old&&old.criadoEm?old.criadoEm:Date.now(),criadoPor:old&&old.criadoPor!==undefined?old.criadoPor:(ME||null)};
+ $('save').disabled=true;$('save').textContent='Salvando…';$('fErr').textContent='';
+ try{const ref=edit.id?DB.collection('registros').doc(edit.id):DB.collection('registros').doc();await ref.set(data);toast(`Equipe ${eq} salva na planilha`);closeDlg()}
+ catch(err){$('fErr').textContent=dbErr(err);$('save').disabled=false}finally{$('save').textContent='Salvar'}});
 $('del').onclick=async()=>{if(!edit||!edit.id)return;
  if($('del').dataset.c!=='1'){$('del').dataset.c='1';$('del').textContent='Confirmar exclusão';return}
  $('del').disabled=true;try{await DB.collection('registros').doc(edit.id).delete();toast('Cadastro excluído');closeDlg()}catch(err){$('fErr').textContent=dbErr(err)}
@@ -231,19 +236,18 @@ $('fSis').onclick=e=>{const b=e.target.closest('button');if(b){S.sis=b.dataset.v
 $('fSit').onclick=e=>{const b=e.target.closest('button');if(b){S.sit=b.dataset.v;render()}};
 let qt;$('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},150)};
 
-$('cp').onclick=async()=>{const R=rows(),M=byInc();const H=['Incidência','Nível de Tensão','Alimentador','Ponto Elétrico','CD','Cli Af Atual','Equipe no sistema','Status no sistema','Equipe cadastrada','Responsável','Integrantes','Situação','Saída','Chegada prevista','Observação','','Atualizado em'];
+$('cp').onclick=async()=>{const R=rows(),M=byInc();const H=['Incidência','Nível de Tensão','Alimentador','Ponto Elétrico','CD','Cli Af Atual','Equipe no sistema','Status no sistema','Equipe cadastrada','Responsável','Integrantes','Situação','Saída','Chegada prevista','Observação','Cadastrado por','Atualizado em'];
  const cl=v=>String(v==null?'':v).replace(/[\t\r\n]+/g,' ');
  const lines=[H.join('\t')];R.sort((a,b)=>b.cli-a.cli).forEach(r=>{const g=M.get(r.num);const base=[r.num,r.nivel,r.ali,r.pe,r.cd,r.cli,r.eqSis,r.stSis];
-  if(!g)lines.push([...base,'','','','','','','','',''].map(cl).join('\t'));else g.forEach(x=>lines.push([...base,x.equipe,x.resp,x.qtd||'',x.status,x.saida,x.cheg,x.obs,'',fmtT(x.em)].map(cl).join('\t')))});
+  if(!g)lines.push([...base,'','','','','','','','',''].map(cl).join('\t'));else g.forEach(x=>lines.push([...base,x.equipe,x.resp,x.qtd||'',x.status,x.saida,x.cheg,x.obs,x.por||'',fmtT(x.em)].map(cl).join('\t')))});
  try{await navigator.clipboard.writeText(lines.join('\n'));toast(`${nf(lines.length-1)} linhas copiadas — cole no Excel`)}catch(e){toast('Não foi possível copiar neste navegador')}};
 
-function tableRows(){const R=rows(),M=byInc();const H=['Incidência','Nível de Tensão','Alimentador','Ponto Elétrico','CD','Cli Af Atual','Equipe no sistema','Status no sistema','Equipe cadastrada','Responsável','Situação','Chegada prevista','Observação','Atualizado em'];
- const out=[H];R.sort((a,b)=>b.cli-a.cli).forEach(r=>{const g=M.get(r.num);const b=[r.num,r.nivel,r.ali,r.pe,r.cd,r.cli,r.eqSis,r.stSis];if(!g)out.push([...b,'','','','','',''].concat([]));else g.forEach(x=>out.push([...b,x.equipe||'',x.resp||'',x.status||'',x.cheg||'',x.obs||'',fmtT(x.em)]))});return out}
-$('xl').onclick=async()=>{try{const ws=XLSX.utils.aoa_to_sheet(tableRows());ws['!cols']=[12,11,11,13,10,10,14,18,16,18,15,10,40,13].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cadastro');
+function tableRows(){const R=rows(),M=byInc();const H=['Incidência','Nível de Tensão','Alimentador','Ponto Elétrico','CD','Cli Af Atual','Equipe no sistema','Status no sistema','Equipe cadastrada','Responsável','Situação','Chegada prevista','Observação','Cadastrado por','Atualizado em'];
+ const out=[H];R.sort((a,b)=>b.cli-a.cli).forEach(r=>{const g=M.get(r.num);const b=[r.num,r.nivel,r.ali,r.pe,r.cd,r.cli,r.eqSis,r.stSis];if(!g)out.push([...b,'','','','','','','']);else g.forEach(x=>out.push([...b,x.equipe||'',x.resp||'',x.status||'',x.cheg||'',x.obs||'',x.por||'',fmtT(x.em)]))});return out}
+$('xl').onclick=async()=>{try{const ws=XLSX.utils.aoa_to_sheet(tableRows());ws['!cols']=[12,11,11,13,10,10,14,18,16,18,15,10,40,18,13].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cadastro');
  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});const now=new Date(),p=n=>String(n).padStart(2,'0');
  await DL.save({filename:`cadastro_equipes_MT_${(BASE?str(BASE.dia,10):'').replace(/\//g,'-')}_${p(now.getHours())}h${p(now.getMinutes())}.xlsx`,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('Excel baixado')}catch(e){toast('Não foi possível gerar o Excel')}};
-$('wipe').onclick=()=>{const b=$('wipe');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Clique de novo para confirmar: apaga todos os cadastros deste navegador';return}
- ST.regs={};save();fire();b.dataset.c='';b.textContent='Apagar todos os cadastros';toast('Cadastros apagados')};
+
 /* ---- postar base (editores) ---- */
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
 const H={num:'NUMERO',nivel:'NIVEL DE TENSAO',ali:'ALIMENTADOR',pe:'PONTO ELETRICO',cd:'CD',cli:'CLI AF ATUAL',eqSis:'EQUIPE',stSis:'STATUS EXECUCAO',tipo:'TIPO',ini:'DATA INICIO',dur:'DURACAO',prio:'PRIORIDADE'};
@@ -312,7 +316,7 @@ async function makePng(){
   c.font=`800 20px ${F}`;c.textAlign='right';c.fillText(nf(r.cli),790,cy);c.textAlign='left';
   if(!regs.length){c.font=`800 18px ${F}`;c.fillStyle='#ffd6e0';const t='SEM EQUIPE CADASTRADA',tw=c.measureText(t).width+20;c.fillRect(820,cy-15,tw,30);c.fillStyle='#c2185b';c.fillText(t,830,cy+1)}
   regs.forEach((x,j)=>{const yy=cy+j*LH;c.font=`800 20px ${F}`;c.fillStyle='#0b0b0b';const eq=fit(c,str(x.equipe,40),260);c.fillText(eq,820,yy);const ew=c.measureText(eq).width;
-   c.font=`400 18px ${F}`;c.fillStyle='#3d4441';const rest=[str(x.status,30),x.resp?`Resp. ${str(x.resp,80)}`:'',x.cheg?`cheg. ${str(x.cheg,5)}`:''].filter(Boolean).join(' · ');
+   c.font=`400 18px ${F}`;c.fillStyle='#3d4441';const rest=[str(x.status,30),x.resp?`Resp. ${str(x.resp,80)}`:'',x.cheg?`cheg. ${str(x.cheg,5)}`:'',x.por?`por ${str(x.por,40)}`:''].filter(Boolean).join(' · ');
    c.fillText(fit(c,rest?' · '+rest:'',740-ew-6),820+ew+6,yy)});
   c.fillStyle='#e3e6e4';c.fillRect(0,y+h-1,W,1);y+=h});
  if(!L.length){c.font=`400 20px ${F}`;c.fillStyle='#5b615e';c.fillText('Nenhuma incidência com estes filtros.',X,y+28)}
@@ -331,22 +335,36 @@ $('pngClose').onclick=()=>{$('pngDlg').hidden=true;$('png').focus()};
 $('pngDlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('pngClose').click()});
 $('pngDlg').addEventListener('click',e=>{if(e.target===$('pngDlg'))$('pngClose').click()});
 
-/* ---- modo arquivo local: dados salvos neste navegador ---- */
-const KEY='cadastroEquipesMT_v1';
-const LS={get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch(e){return {}}},put(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){return false}}};
-let ST=LS.get();if(!ST.regs)ST.regs={};if(!ST.base)ST.base=EMB;
-const subs=[];const fire=()=>setTimeout(()=>subs.forEach(f=>f()),0);
-const save=()=>{if(!LS.put(ST))setState('Este navegador não está guardando os dados (modo anônimo ou bloqueio). Gere o PNG/Excel antes de fechar.',true)};
+/* ---- dados compartilhados na planilha Google (Apps Script) ---- */
+const API='https://script.google.com/macros/s/AKfycbzemLE1kJa8EhBKYj9ayVGQeqlba89O6pNiHdykYC6ZZVO6Pa6YpIe8nTZOeRbANZdw/exec';
+const KEY='cadastroEquipesMT_v2';
+const LS={get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch(e){return {}}},put(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
+let ST=LS.get();if(!ST.base)ST.base=EMB;if(!Array.isArray(ST.cache))ST.cache=[];
+const subs=[];const emit=()=>subs.forEach(f=>f());
+const syncLine=(t,err)=>{const e=$('sync');e.textContent=t;e.style.color=err?'var(--pkd)':''};
+let busy=false;
+async function pull(){if(busy)return;busy=true;
+ try{const r=await fetch(API+'?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!j||!j.ok||!Array.isArray(j.rows))throw 0;
+  ST.cache=j.rows.filter(x=>x&&x.id);LS.put(ST);syncLine(`Ligado à planilha · atualizado às ${fmtT(Date.now()).slice(6)} · atualiza sozinho a cada 20 segundos`);emit()}
+ catch(e){syncLine('Sem conexão com a planilha agora. Mostrando os últimos dados recebidos e tentando de novo…',true)}
+ finally{busy=false}}
+async function push(body){let j=null;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});j=await r.json()}catch(e){}
+ if(!j||!j.ok)throw {code:'unavailable'}}
 const snap=(id,d)=>({id,exists:d!==undefined&&d!==null,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}});
-const mkDoc=(col,id)=>({id,async set(d){const v=JSON.parse(JSON.stringify(d));if(col==='base')ST.base=v;else ST.regs[id]=v;save();fire()},
- async delete(){delete ST.regs[id];save();fire()},
- onSnapshot(cb){const f=()=>cb(snap(id,col==='base'?ST.base:ST.regs[id]));subs.push(f);setTimeout(f,0);return()=>{}}});
+const mkDoc=(col,id)=>({id,
+ async set(d){const v=JSON.parse(JSON.stringify(d));
+  if(col==='base'){ST.base=v;LS.put(ST);emit();return}
+  await push({op:'set',id,data:v});const row={...v,id};const k=ST.cache.findIndex(x=>x.id===id);if(k>=0)ST.cache[k]=row;else ST.cache.push(row);LS.put(ST);emit();setTimeout(pull,600)},
+ async delete(){await push({op:'delete',id});ST.cache=ST.cache.filter(x=>x.id!==id);LS.put(ST);emit();setTimeout(pull,600)},
+ onSnapshot(cb){const f=()=>cb(snap(id,col==='base'?ST.base:undefined));subs.push(f);setTimeout(f,0);return()=>{}}});
 DB={doc:p=>{const [c,id]=p.split('/');return mkDoc(c,id)},collection:c=>({doc:id=>mkDoc(c,id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7))),
- onSnapshot(cb){const f=()=>{const docs=Object.keys(ST.regs).map(k=>snap(k,ST.regs[k]));cb({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0);return()=>{}}})};
+ onSnapshot(cb){const f=()=>{const docs=ST.cache.map(x=>{const {id,...rest}=x;return snap(id,rest)});cb({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0);return()=>{}}})};
 DL={async save({filename,data}){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};
 canW=true;$('adminSec').hidden=false;loaded.b=true;loaded.r=true;
 DB.doc('base/atual').onSnapshot(s=>{BASE=s.exists?s.data():null;render()});
 DB.collection('registros').onSnapshot(s=>{REG=s.docs.map(d=>({...d.data(),id:d.id}));render()});
+pull();setInterval(()=>{if(!document.hidden)pull()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 }
 </script>
 </body>
